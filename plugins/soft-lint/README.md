@@ -8,7 +8,17 @@ It judges only what a change adds, never the code already there, so a new rule a
 
 ## Install
 
-As a Claude Code plugin, which adds the after-edit hook and a skill for writing and tuning rules:
+The plugin adds an after-edit hook and a skill for writing and tuning rules. Both hosts need Node 24 or newer
+and [classifier credentials](#models-and-credentials).
+
+In Codex, install from the CLI, then review and trust the hook in `/hooks` or **Settings > Hooks** in the app.
+
+```bash
+codex plugin marketplace add c9r-dev/plugins
+codex plugin add soft-lint@c9r
+```
+
+In Claude Code:
 
 ```text
 /plugin marketplace add c9r-dev/plugins
@@ -185,8 +195,9 @@ own environment variables, and nothing else:
 | `typesafe`   | `TYPESAFE_API_KEY`                                                                |
 | `cloudflare` | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`; optional `CLOUDFLARE_AI_GATEWAY` |
 
-Export them however you keep secrets: a shell profile, direnv, a password manager's CLI. The after-edit hook sees the
-environment Claude Code was started with.
+Make the credentials available to the process that starts Claude Code or Codex. Local Codex hooks inherit that
+environment. Setting credentials only in Codex's `shell_environment_policy.set` configures agent shell commands
+and leaves the hook without them.
 
 soft-lint asks the model `SOFT_LINT_MODEL` names, else the rules file's `model`. With neither, it asks Jev through
 whichever provider has credentials; when both have, it stops and asks you to set `SOFT_LINT_MODEL`, and when neither
@@ -219,19 +230,20 @@ immediate repeat can still miss. TypeSafe caches nothing.
 
 ## After-edit hook
 
-The plugin runs soft-lint after every `Edit`, `Write` and `MultiEdit` in a git repo that has a `.soft-lint.json` (a
-rules file) at its root, and does nothing in any other repo. It diffs the edited file against the index
-(`git diff -W -- <file>`, or against `/dev/null` for an untracked file), so it judges everything uncommitted in that
-file, not only the last edit.
+The hook runs in Git repos with a `.soft-lint.json` at the root. Claude Code supplies a file path after `Edit`,
+`Write` or `MultiEdit`. For a Codex `apply_patch`, the hook checks each added or updated file once, using the
+destination for a move. Edits made through shell commands do not trigger it.
+
+The hook checks the full unstaged diff for each file (`git diff -W -- <file>`, or a diff against `/dev/null` for a
+new file). Findings from one edit reach the agent in a single message.
 
 The hook runs in the background (`"async": true`), so it never delays an edit. Its findings reach the agent as
 context on its next model request, marked advisory: a classifier's opinion, to act on where the agent agrees. No
-findings means no message. When soft-lint cannot run, the hook writes one line to stderr, which lands in Claude Code's
-debug log, and the edit is unaffected.
+findings means no message. When soft-lint cannot run, the hook writes the reason to stderr and the edit is unaffected.
 
-Each run the hook makes appends one JSON line to `runs.jsonl` in the plugin's data directory, `$CLAUDE_PLUGIN_DATA`
-(`~/.claude/plugins/data/soft-lint-c9r/` when installed from c9r), which survives plugin updates. The log is for
-reviewing how the rules behave in real use. A line holds `time`, `repo`, `file` (repo-relative), `model`, `exit`,
+Each file checked gets one JSON line in `runs.jsonl` in the plugin's data directory, `$CLAUDE_PLUGIN_DATA`.
+The default directory is `~/.codex/plugins/data/soft-lint-c9r/` in Codex and `~/.claude/plugins/data/soft-lint-c9r/`
+in Claude Code. To review how rules behave, each line records `time`, `repo`, `file` (repo-relative), `model`, `exit`,
 `durationMs`, `hunks`, `requests`, `gatewayHits`, `findings` (each `{ rule, line, score }`) and, on exit 2, `error`.
 Edits the hook skips (outside git, no `.soft-lint.json`, no change) are not logged, and a log it cannot write never
 changes what the agent is told.

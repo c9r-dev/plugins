@@ -46,8 +46,8 @@ account with Workers AI access.
 ### [soft-lint](plugins/soft-lint/README.md)
 
 Asks a classifier plain-English yes/no questions about the lines a diff adds: a comment that restates the code,
-a `getX` that writes, a swallowed error. In Claude Code, a background hook runs it after each edit in a repo with a
-`.soft-lint.json` and hands the findings to the agent as advisory context; a skill covers writing and tuning rules.
+a `getX` that writes, a swallowed error. In Claude Code and Codex, a background hook checks edits in repos with a
+`.soft-lint.json` and sends the agent advisory findings. A skill covers writing and tuning rules.
 The same CLI runs over a branch or a whole repo.
 
 It is also published as the package `@c9r-dev/soft-lint` on npm. Needs Node 24 or newer and credentials for
@@ -59,9 +59,9 @@ Each plugin is versioned by its own `plugins/<name>/.claude-plugin/plugin.json`.
 should ship; when that lands on `main`, a workflow publishes the GitHub release `<name>-vX.Y.Z`. A merge that leaves
 a version alone publishes nothing for that plugin.
 
-`shared/` holds code several plugins use, linked into each by a relative symlink that a plugin install replaces with
-a copy. A change there changes every plugin that links it (`find plugins -lname '*shared/*'`), so bump each of their
-versions.
+The classifier client lives in `plugins/soft-lint/classifier.ts` because Codex skips symlinks when it installs a
+plugin. `shared/classifier.ts` links to that file for the other plugins and the shared tests. Changes to the client
+ship with a version bump in every plugin that uses it.
 
 ## Licence
 
