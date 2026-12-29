@@ -4,20 +4,25 @@ set -u
 plugin=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
 file=$1
+original=$2
 [ -f "$file" ] || exit 0
 dir=$(dirname "$file")
 root=$(cd "$dir" && git rev-parse --show-toplevel 2>/dev/null) || exit 0
 rules=$root/.soft-lint.json
 [ -f "$rules" ] || exit 0
 
-# The repo-relative path, from git's own view of the directory, so a symlinked path to the repo still matches.
-path=$(cd "$dir" && git rev-parse --show-prefix)$(basename "$file")
+cd "$root" || exit 0
+# Only tracked files and unignored new files may contribute code to a classifier request.
+IFS= read -r -d '' path < <(git --literal-pathspecs ls-files -z --cached --others --exclude-standard -- "$file") || exit 0
 
-if (cd "$root" && git --literal-pathspecs ls-files --error-unmatch -- "$path" > /dev/null 2>&1); then
-  diff=$(cd "$root" && git --literal-pathspecs diff -W -- "$path")
+if [ "$original" != "$file" ] && IFS= read -r -d '' source < <(git --literal-pathspecs ls-files -z -- "$original"); then
+  # A move leaves the original in the index. Read it on stdin so the diff names the destination.
+  diff=$(git show ":$source" | git diff --no-index -W -- - "$path")
+elif git --literal-pathspecs ls-files --error-unmatch -- "$path" > /dev/null 2>&1; then
+  diff=$(git --literal-pathspecs diff -W -- "$path")
 else
   # --no-index exits 1 when the files differ, which they always do here.
-  diff=$(cd "$root" && git diff --no-index -W -- /dev/null "$path")
+  diff=$(git diff --no-index -W -- /dev/null "$path")
 fi
 [ -n "$diff" ] || exit 0
 

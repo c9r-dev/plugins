@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -15,11 +15,15 @@ test("one Codex patch returns one advisory response and logs each edited file on
   writeFileSync(join(cwd, ".soft-lint.json"), JSON.stringify({
     rules: [{ id: "swallowed", question: "Swallowed?", cutoff: 0.8, files: ["**/*.ts"] }],
   }));
+  writeFileSync(join(cwd, ".gitignore"), "local.ts\n");
+  writeFileSync(join(cwd, "local.ts"), "privateSettings();\n");
   writeFileSync(join(cwd, "a.ts"), "run();\n");
-  execFileSync("git", ["add", "a.ts"], { cwd });
+  writeFileSync(join(cwd, "old.ts"), "start();\nrun();\n");
+  execFileSync("git", ["add", "a.ts", "old.ts"], { cwd });
   writeFileSync(join(cwd, "a.ts"), "run();\ntry { next(); } catch {}\n");
   writeFileSync(join(cwd, "new file.ts"), "try { run(); } catch {}\n");
-  writeFileSync(join(cwd, "moved.ts"), "try { run(); } catch {}\n");
+  renameSync(join(cwd, "old.ts"), join(cwd, "moved.ts"));
+  writeFileSync(join(cwd, "moved.ts"), "start();\ntry { run(); } catch {}\n");
   writeFileSync(join(cwd, "unrelated.ts"), "try { run(); } catch {}\n");
 
   const command = `*** Begin Patch
@@ -29,9 +33,12 @@ test("one Codex patch returns one advisory response and logs each edited file on
 +try { next(); } catch {}
 *** Add File: new file.ts
 +try { run(); } catch {}
+*** Add File: local.ts
++privateSettings();
 *** Update File: old.ts
 *** Move to: moved.ts
 @@
+ start();
 -run();
 +try { run(); } catch {}
 *** Delete File: removed.ts
@@ -52,7 +59,7 @@ test("one Codex patch returns one advisory response and logs each edited file on
   assert.equal(hookSpecificOutput.hookEventName, "PostToolUse");
   assert.match(hookSpecificOutput.additionalContext, /a\.ts:2:1: \[swallowed\]/u);
   assert.match(hookSpecificOutput.additionalContext, /new file\.ts:1:1: \[swallowed\]/u);
-  assert.match(hookSpecificOutput.additionalContext, /moved\.ts:1:1: \[swallowed\]/u);
+  assert.match(hookSpecificOutput.additionalContext, /moved\.ts:2:1: \[swallowed\]/u);
   const entries = readFileSync(join(cwd, "runs.jsonl"), "utf8").trimEnd().split("\n");
   assert.deepStrictEqual(entries.map((entry) => JSON.parse(entry).file), ["a.ts", "new file.ts", "moved.ts"]);
 });

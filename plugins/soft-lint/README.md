@@ -234,8 +234,9 @@ The hook runs in Git repos with a `.soft-lint.json` at the root. Claude Code sup
 `Write` or `MultiEdit`. For a Codex `apply_patch`, the hook checks each added or updated file once, using the
 destination for a move. Edits made through shell commands do not trigger it.
 
-The hook checks the full unstaged diff for each file (`git diff -W -- <file>`, or a diff against `/dev/null` for a
-new file). Findings from one edit reach the agent in a single message.
+The hook skips ignored, untracked files. It checks each tracked file against the Git index and treats a new file
+as entirely added. When a Codex patch moves a tracked file, the hook compares the destination with the original
+path in the index, so a rename alone produces no findings. Findings from one edit reach the agent in a single message.
 
 The hook runs in the background (`"async": true`), so it never delays an edit. Its findings reach the agent as
 context on its next model request, marked advisory: a classifier's opinion, to act on where the agent agrees. No
