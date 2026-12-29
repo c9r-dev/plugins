@@ -5,9 +5,10 @@ description: Write, reword or tune a soft-lint rule, the plain-English yes/no qu
 
 # Tuning a soft-lint rule
 
-`${CLAUDE_PLUGIN_ROOT}/README.md` covers running soft-lint, its output and exit codes, the rules format and the models.
-Run it as `node ${CLAUDE_PLUGIN_ROOT}/cli.ts <rules.json>` with a diff on stdin. If the classifier's credentials are not
-set, ask the user; never search for them.
+The [plugin README](../../README.md) covers running soft-lint, its output and exit codes, the rules format and the
+models. Resolve [dist/cli.js](../../dist/cli.js) relative to this skill and run `node <path-to-cli.js> <rules.json>`
+with a diff on stdin. In a source checkout use `../../cli.ts`. If the classifier's credentials are missing, ask the
+user. Never search for them.
 
 A rule is `{ "id", "question", "cutoff", "files" }`. Work it through this loop until a round changes nothing.
 
@@ -31,12 +32,14 @@ A rule is `{ "id", "question", "cutoff", "files" }`. Work it through this loop u
 7. **Repeat** from step 3. Set the real cutoff above the false positives' scores and below the true ones'; 0.8 is a
    good start.
 
-After a session or two of real use, review the after-edit hook's run log, `${CLAUDE_PLUGIN_DATA}/runs.jsonl`: which
-rules fire, at what scores, and on which files. A rule that fires often on code you accept is a rewording candidate,
-from step 5; one that never fires may be too narrow, or not needed. Findings per rule:
+After a session or two of real use, review the after-edit hook's run log. In Codex it lives at
+`${CODEX_HOME:-$HOME/.codex}/plugins/data/soft-lint-c9r/runs.jsonl`. In Claude Code use
+`${CLAUDE_PLUGIN_DATA}/runs.jsonl`. Check which rules fire, at what scores and on which files. Reword rules that
+often flag code you accept. A rule that never fires may be too narrow or unnecessary. Set `log` to the path above
+for your host and count findings per rule.
 
 ```bash
-jq -r '.findings[].rule' "${CLAUDE_PLUGIN_DATA}/runs.jsonl" | sort | uniq -c | sort -rn
+jq -r '.findings[].rule' "$log" | sort | uniq -c | sort -rn
 ```
 
 Keep one rule to one defect: when a question asks two things, a finding cannot say which one fired.

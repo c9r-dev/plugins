@@ -17,7 +17,7 @@
     },
     {
       "name": "soft-lint",
-      "source": "./plugins/soft-lint",
+      "source": { "source": "npm", "package": "@c9r-dev/soft-lint" },
       "description": "Ask a classifier plain-English yes/no questions about the lines a diff adds, after each edit or over a branch."
     }
   ]

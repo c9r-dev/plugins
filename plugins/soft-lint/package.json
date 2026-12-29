@@ -11,8 +11,11 @@
   "type": "module",
   "bin": "dist/cli.js",
   "files": [
+    ".claude-plugin/plugin.json",
     "dist",
-    "rules.json"
+    "hooks",
+    "rules.json",
+    "skills"
   ],
   "engines": {
     "node": ">=24"
