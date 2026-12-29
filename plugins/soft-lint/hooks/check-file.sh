@@ -21,8 +21,12 @@ else
 fi
 [ -n "$diff" ] || exit 0
 
-# respond.ts turns soft-lint's report into the agent's context, the stderr line on exit 2 and the run log line.
-report=$(printf '%s\n' "$diff" | node "$plugin/cli.ts" --json "$rules")
+# The npm package ships the compiled CLI. A checkout runs the source directly, even if a previous build exists.
+cli=$plugin/cli.ts
+if [ ! -f "$cli" ]; then
+  cli=$plugin/dist/cli.js
+fi
+report=$(printf '%s\n' "$diff" | node "$cli" --json "$rules")
 status=$?
 printf '%s' "$report" | node "$plugin/hooks/respond.ts" "$root" "$path" "$status"
 exit 0

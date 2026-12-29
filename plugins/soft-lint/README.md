@@ -8,8 +8,8 @@ It judges only what a change adds, never the code already there, so a new rule a
 
 ## Install
 
-The plugin adds an after-edit hook and a skill for writing and tuning rules. Both hosts need Node 24 or newer
-and [classifier credentials](#models-and-credentials).
+The plugin adds an after-edit hook and a skill for writing and tuning rules. Both hosts install
+`@c9r-dev/soft-lint` from npm and need Node 24 or newer, npm and [classifier credentials](#models-and-credentials).
 
 In Codex, install from the CLI, then review and trust the hook in `/hooks` or **Settings > Hooks** in the app.
 
@@ -25,8 +25,7 @@ In Claude Code:
 /plugin install soft-lint@c9r
 ```
 
-As an npm package, which gives a project the `soft-lint` CLI. It needs Node 24 or newer and has no runtime
-dependencies:
+To use the `soft-lint` CLI directly in a project, add the same package as a development dependency.
 
 ```bash
 yarn add -D @c9r-dev/soft-lint
@@ -34,11 +33,12 @@ yarn add -D @c9r-dev/soft-lint
 
 ### Releasing
 
-The plugin and the package share one version: `version` in `.claude-plugin/plugin.json`. Bump it in the pull request
-that should ship. When that lands on `main`, the `release` workflow creates the GitHub release `soft-lint-v<version>`,
-then stamps that version into `package.json` (whose own `version` is a `0.0.0` placeholder), runs the typecheck and
-tests, builds `dist/` and publishes to npm through trusted publishing, with provenance. The plugin and its hook run the
-TypeScript sources directly and need no build.
+Bump `version` in `.claude-plugin/plugin.json` in the pull request that should ship. On `main`, the release workflow
+creates the GitHub release `soft-lint-v<version>`, runs the typecheck and tests, then stamps the same version into
+`package.json` for publication. The marketplace serves the new plugin once npm publishes the package.
+
+The package includes the plugin manifest, hooks, skill and compiled CLI. The build compiles the shared classifier
+into `dist/classifier.js` so the installed plugin never needs the source tree. A checkout runs `cli.ts` directly.
 
 ## Run it
 

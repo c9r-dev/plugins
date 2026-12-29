@@ -50,8 +50,8 @@ a `getX` that writes, a swallowed error. In Claude Code and Codex, a background 
 `.soft-lint.json` and sends the agent advisory findings. A skill covers writing and tuning rules.
 The same CLI runs over a branch or a whole repo.
 
-It is also published as the package `@c9r-dev/soft-lint` on npm. Needs Node 24 or newer and credentials for
-the classifier; [its README](plugins/soft-lint/README.md) has the details.
+Both hosts install `@c9r-dev/soft-lint` from npm. The plugin needs Node 24 or newer, npm and
+[classifier credentials](plugins/soft-lint/README.md#models-and-credentials).
 
 ## Releases
 
@@ -59,9 +59,9 @@ Each plugin is versioned by its own `plugins/<name>/.claude-plugin/plugin.json`.
 should ship; when that lands on `main`, a workflow publishes the GitHub release `<name>-vX.Y.Z`. A merge that leaves
 a version alone publishes nothing for that plugin.
 
-The classifier client lives in `plugins/soft-lint/classifier.ts` because Codex skips symlinks when it installs a
-plugin. `shared/classifier.ts` links to that file for the other plugins and the shared tests. Changes to the client
-ship with a version bump in every plugin that uses it.
+The plugins link to `shared/classifier.ts` in the source tree. The soft-lint npm package includes the compiled
+client because Codex skips symlinks when it installs a plugin. Bump the version of every plugin that uses the
+client when it changes.
 
 ## Licence
 

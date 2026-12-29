@@ -6,8 +6,9 @@ description: Write, reword or tune a soft-lint rule, the plain-English yes/no qu
 # Tuning a soft-lint rule
 
 The [plugin README](../../README.md) covers running soft-lint, its output and exit codes, the rules format and the
-models. Resolve [cli.ts](../../cli.ts) relative to this skill and run `node <path-to-cli.ts> <rules.json>` with a
-diff on stdin. If the classifier's credentials are missing, ask the user. Never search for them.
+models. Resolve [dist/cli.js](../../dist/cli.js) relative to this skill and run `node <path-to-cli.js> <rules.json>`
+with a diff on stdin. In a source checkout use `../../cli.ts`. If the classifier's credentials are missing, ask the
+user. Never search for them.
 
 A rule is `{ "id", "question", "cutoff", "files" }`. Work it through this loop until a round changes nothing.
 
